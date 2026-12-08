@@ -4,6 +4,7 @@
 
 #include "Diagnostics.h"
 #include "DisplayManager.h"
+#include "PageScheduler.h"
 #include "SystemInfo.h"
 
 class SystemMonitor {
@@ -15,14 +16,12 @@ public:
 
 private:
     static constexpr uint8_t PAGE_COUNT = 4;
-    static constexpr unsigned long PAGE_INTERVAL_MS = 4000UL;
+    static constexpr uint32_t PAGE_INTERVAL_MS = 4000UL;
 
     SystemInfo info;
     Diagnostics diagnostics;
     DisplayManager& display;
-
-    uint8_t currentPage;
-    unsigned long lastPageChange;
+    PageScheduler scheduler;
 
     void renderCurrentPage();
 };

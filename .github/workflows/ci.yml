@@ -5,7 +5,8 @@ on:
   pull_request:
 
 jobs:
-  build:
+  unit-tests:
+    name: Component tests (host)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -16,8 +17,52 @@ jobs:
         with:
           python-version: "3.x"
 
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-native-${{ hashFiles('platformio.ini') }}
+
+      - name: Install PlatformIO
+        run: pip install platformio
+
+      - name: Run component tests
+        run: pio test -e native
+
+  firmware:
+    name: Firmware build + SRAM budget
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-avr-${{ hashFiles('platformio.ini') }}
+
       - name: Install PlatformIO
         run: pip install platformio
 
       - name: Build for Arduino Nano
         run: pio run -e nanoatmega328
+
+      - name: Check SRAM budget
+        run: >
+          python3 -I scripts/check_ram_budget.py
+          ~/.platformio/packages/toolchain-atmelavr/bin/avr-size
+          .pio/build/nanoatmega328/firmware.elf
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-nanoatmega328
+          path: |
+            .pio/build/nanoatmega328/firmware.elf
+            .pio/build/nanoatmega328/firmware.hex

@@ -47,7 +47,34 @@ Serial monitor:
 pio device monitor
 ```
 
-The GitHub Actions workflow builds the firmware on every push and pull request.
+## Tests and CI
+
+The GitHub Actions workflow runs on every push and pull request and has two
+jobs; both must pass.
+
+**Component tests (host).** The hardware-independent logic lives in
+`lib/MonitorCore` (page rotation, low-memory rule) and is tested with Unity
+on the host, with time injected instead of read from `millis()`:
+
+```bash
+pio test -e native
+```
+
+This covers cases that are impractical on real hardware, such as the
+`millis()` rollover after ~49.7 days.
+
+**Firmware build + SRAM budget.** Builds the Nano firmware and fails if
+static SRAM exceeds the budget in `scripts/check_ram_budget.py`. PlatformIO's
+RAM figure understates real use: the SSD1306 driver allocates its 1 KiB frame
+buffer on the heap at runtime. The budget therefore reserves that buffer, the
+200-byte diagnostic threshold and a stack margin:
+
+```bash
+pio run
+python3 scripts/check_ram_budget.py \
+  ~/.platformio/packages/toolchain-atmelavr/bin/avr-size \
+  .pio/build/nanoatmega328/firmware.elf
+```
 
 ## Configuration
 
@@ -66,3 +93,7 @@ Set the firmware version in `platformio.ini`:
 - The SSD1306 is monochrome. `SSD1306_WHITE` means pixel on.
 - The diagnostic threshold of 200 free SRAM bytes is an initial heuristic, not a universal safety guarantee.
 - The classic ATmega328P Nano has no directly readable internal temperature sensor.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
