@@ -1,0 +1,65 @@
+# Projekt-Log ArduinoSystemMonitor
+
+Tagebuch und ToDo-Liste. Neueste Einträge oben.
+
+## ToDo
+
+### Offen
+
+- [ ] **PR #3 mergen:** Actions auf Node.js 24 (checkout v7, setup-python v7, cache v6, upload-artifact v7, download-artifact v8). CI ist grün.
+- [ ] **Wokwi-Simulation als Pflicht-Prüfung** für `master` eintragen (Branch-Regel). Abwägen: Läuft die Wokwi-Lizenz ab, ist jeder Merge blockiert, bis ein neues Token gesetzt oder der Check wieder entfernt ist.
+- [ ] **Wokwi-Lizenz:** klären, ob und wie sich die kostenlose Open-Source-Lizenz nach 30 Tagen verlängern lässt (Wokwi Discord/Support). Ablauf etwa Anfang Januar 2027, genaues Datum im Wokwi-Dashboard nachsehen.
+- [ ] **Potentiometer an A0** ins `diagram.json` setzen, mit festem Wert. Danach die HARDWARE-Seite per Referenzbild prüfen (`take-screenshot` mit `compare-with`). Ohne Poti ist A0 offen und schwankt (gemessen: 33, dann 435).
+- [ ] **SRAM-Reserve beobachten:** nur 101 B Puffer bis zum Budget (statisch 595 von 696 B). Bei neuen Features zuerst prüfen; Optionen: weniger globale Objekte, kleinerer Serial-Puffer.
+- [ ] Optional: **`gh` automatisch mit Konto `AndiChrist`** in diesem Ordner, per direnv und `.envrc` mit `GH_TOKEN` (`.envrc` in `.gitignore`).
+- [ ] Optional: **Serial-Log aus Wokwi** (`wokwi-serial.log`) enthält nach der ersten Zeile keine Zeilenumbrüche. Rein kosmetisch, der Test selbst ist korrekt. Ursache klären.
+- [ ] Optional: **Test auf echter Hardware in der CI:** Nano an einem selbst betriebenen Runner, gleiches Szenario über die serielle Schnittstelle. Nur, wenn die Simulation einmal etwas Wichtiges übersieht.
+
+### Erledigt
+
+- [x] 2026-12-08: MIT-Lizenz, Komponententests, SRAM-Budget-Gate (PR #1)
+- [x] 2026-12-08: Branch-Regel für `master`: Pflicht-Prüfungen, gilt auch für Admins, kein Force-Push
+- [x] 2026-12-08: Wokwi-Simulation in der CI (PR #2)
+- [x] 2026-12-08: CI auf PRs und Pushes auf `master` beschränkt (spart CI-Minuten)
+
+---
+
+## 2026-12-08: CI-Gate aufgebaut
+
+**Ziel:** Ein Test auf GitHub als CI-Gate, ohne physischen Nano.
+
+### Ergebnis
+
+Die CI hat drei Jobs. Alle laufen bei jedem PR und jedem Push auf `master`:
+
+| Job | Ebene | Prüft | Dauer |
+|---|---|---|---|
+| Component tests (host) | Komponente | Seitenrotation und Diagnoseregel, 9 Unity-Tests auf dem PC | ~15 s |
+| Firmware build + SRAM budget | Build | Firmware baut, statischer RAM ≤ 696 B | ~20 s |
+| Simulation (Wokwi) | Integration (Hardware simuliert) | Echte `.hex` auf simuliertem Nano + SSD1306: Start, 4 Seiten, Rücksprung; Screenshots als Nachweis | ~30 s |
+
+Pflicht-Prüfungen für `master` sind derzeit nur die ersten beiden Jobs.
+
+### Entscheidungen
+
+- **Wokwi statt QEMU:** QEMU emuliert beim AVR kein I2C (TWI) und keinen ADC. `display.begin()` würde scheitern. Wokwi bringt Nano und SSD1306 fertig mit.
+- **Wokwi statt simavr:** schneller zum Ziel. simavr bleibt die Ausweichlösung ohne Cloud, falls die Lizenz wegfällt. Das Szenario wartet nur auf serielle Zeilen, ein Wechsel wäre also ein Tausch des Runners.
+- **Logik in `lib/MonitorCore`:** `PageScheduler` und `Diagnostics` haben keine Arduino-Abhängigkeit und lassen sich auf dem PC testen. Die Zeit wird übergeben statt mit `millis()` gelesen. So ist auch der `millis()`-Überlauf nach ~49,7 Tagen testbar.
+- **Serielle Statuszeilen als Schnittstelle:** `BOOT …`, `PAGE n/4 NAME`, `ERROR OLED init failed`. Jede Zeile wird erst nach dem Zeichnen geschrieben. Der Simulator-Test wartet darauf statt auf feste Zeiten. Das Format nur zusammen mit dem Test ändern.
+- **Kein Referenzbild-Vergleich (noch):** Jede Seite enthält Werte, die sich von Lauf zu Lauf oder Build zu Build ändern (Build-Zeit, Uptime, freier SRAM, offener A0-Eingang).
+- **Fehlendes Token macht den Job rot, nicht übersprungen:** Ein Gate, das still nichts prüft, wäre schlimmer als ein rotes.
+- **Simulation nur nach grünem Build:** Rote Builds verbrauchen keine Wokwi-Minuten.
+
+### Erkenntnisse
+
+- **PlatformIOs RAM-Anzeige täuscht:** „29 %“ (595 B) fehlt der Bildpuffer von 1 KB, den der SSD1306-Treiber erst zur Laufzeit anlegt. Real sind ~80 % belegt. Der Simulator bestätigt das: 415 B frei (Rechnung: 2048 − 595 − 1024 = 429 B, minus Stack).
+- **Fehler behoben:** Die Diagnoseseite hat den freien SRAM zweimal gelesen. Anzeige und Bewertung konnten sich widersprechen.
+- **Mutationsprobe:** 4 absichtlich eingebaute Fehler wurden alle von den Tests erkannt. Dabei fiel eine Lücke im Rollover-Test auf, die inzwischen geschlossen ist.
+- **Wokwi-Eigenheiten:** `take-screenshot` legt den Pfad relativ zur Szenario-Datei an und erstellt keine Ordner. Ein CI-Token beginnt mit `wok_` und hat 44 Zeichen. Der CI-Check warnt, wenn das Format nicht passt.
+- **Echter Nano:** CH340-Clone an `/dev/ttyUSB0`, alter Bootloader (`board = nanoatmega328`). Upload mit `pio run -t upload`. Auf echter Hardware geprüft: alle 4 Seiten im 4-Sekunden-Takt, „SYSTEM OK“, serielle Zeilen korrekt.
+
+### Rahmenbedingungen
+
+- **Wokwi-Kontingent:** 50 Minuten Simulationszeit in den jeweils letzten 30 Tagen. Ein Lauf kostet ~20 s, das reicht für ~150 Läufe.
+- **Repo:** öffentlich, MIT-Lizenz. Beides ist Voraussetzung für die Open-Source-Lizenz von Wokwi.
+- **GitHub-Konto:** Das Firmenkonto (`gh` aktiv) hat keinen Zugriff auf dieses private Projekt, gewollt getrennt. `gh`-Befehle hier mit `GH_TOKEN=$(gh auth token --user AndiChrist)`.
