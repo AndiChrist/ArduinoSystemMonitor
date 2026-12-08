@@ -69,3 +69,59 @@ jobs:
           path: |
             .pio/build/nanoatmega328/firmware.elf
             .pio/build/nanoatmega328/firmware.hex
+
+  simulation:
+    name: Simulation (Wokwi)
+    # Only spend simulator minutes on firmware that built and fits.
+    needs: firmware
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Fail loudly instead of skipping: a gate that silently tests
+      # nothing would be worse than a red one.
+      - name: Require Wokwi token
+        env:
+          WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
+        run: |
+          if [ -z "$WOKWI_CLI_TOKEN" ]; then
+            echo "::error::Secret WOKWI_CLI_TOKEN is missing or not available (expired license? PR from a fork?)"
+            exit 1
+          fi
+          # Documented format: "wok_" prefix, 44 characters. Never print
+          # the value; only hint at copy/paste mistakes.
+          if [[ "$WOKWI_CLI_TOKEN" != wok_* || ${#WOKWI_CLI_TOKEN} -ne 44 ]]; then
+            echo "::warning::WOKWI_CLI_TOKEN does not look like a Wokwi CI token (expected prefix wok_ and 44 characters, got ${#WOKWI_CLI_TOKEN}). Check for whitespace or a wrong value."
+          fi
+
+      # Test exactly the binary the firmware job built.
+      - name: Download firmware
+        uses: actions/download-artifact@v4
+        with:
+          name: firmware-nanoatmega328
+          path: .pio/build/nanoatmega328
+
+      # Wokwi does not create folders for take-screenshot.
+      - name: Prepare screenshot folder
+        run: mkdir -p test/wokwi/screenshots/actual
+
+      - name: Run simulation scenario
+        uses: wokwi/wokwi-ci-action@v1
+        with:
+          token: ${{ secrets.WOKWI_CLI_TOKEN }}
+          path: /
+          timeout: 30000   # simulated ms; the scenario needs ~17 s
+          scenario: test/wokwi/page_rotation.test.yaml
+          fail_text: 'ERROR'
+          serial_log_file: wokwi-serial.log
+
+      - name: Upload simulation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wokwi-evidence
+          path: |
+            wokwi-serial.log
+            test/wokwi/screenshots/actual/
+          if-no-files-found: warn
