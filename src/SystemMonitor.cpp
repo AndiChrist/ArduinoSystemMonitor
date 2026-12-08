@@ -2,8 +2,7 @@
 
 SystemMonitor::SystemMonitor(DisplayManager& displayManager)
     : display(displayManager),
-      currentPage(0),
-      lastPageChange(0) {
+      scheduler(PAGE_COUNT, PAGE_INTERVAL_MS) {
 }
 
 void SystemMonitor::begin() {
@@ -14,26 +13,18 @@ void SystemMonitor::begin() {
         }
     }
 
-    lastPageChange = millis();
+    scheduler.begin(millis());
     renderCurrentPage();
 }
 
 void SystemMonitor::update() {
-    const unsigned long now = millis();
-
-    // Subtraction is rollover-safe for unsigned millis() values.
-    if (now - lastPageChange >= PAGE_INTERVAL_MS) {
-        lastPageChange = now;
-        currentPage = (currentPage + 1) % PAGE_COUNT;
+    if (scheduler.update(millis())) {
         renderCurrentPage();
     }
 }
 
 void SystemMonitor::renderCurrentPage() {
-    switch (currentPage) {
-        case 0:
-            display.showFirmware(info);
-            break;
+    switch (scheduler.currentPage()) {
         case 1:
             display.showResources(info);
             break;
@@ -43,8 +34,8 @@ void SystemMonitor::renderCurrentPage() {
         case 3:
             display.showDiagnostics(diagnostics, info);
             break;
+        case 0:
         default:
-            currentPage = 0;
             display.showFirmware(info);
             break;
     }

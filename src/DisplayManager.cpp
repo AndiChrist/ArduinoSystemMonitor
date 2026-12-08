@@ -86,12 +86,15 @@ void DisplayManager::showDiagnostics(const Diagnostics& diagnostics,
                                      const SystemInfo& info) {
     drawHeader(F("DIAGNOSTICS"));
 
+    // Sample once so the shown value and the verdict always agree.
+    const int freeSram = info.freeSramBytes();
+
     display.print(F("Free SRAM: "));
-    display.print(info.freeSramBytes());
+    display.print(freeSram);
     display.println(F(" B"));
 
     display.println();
-    display.println(diagnostics.status(info));
+    display.println(diagnostics.status(freeSram));
 
     display.display();
 }
