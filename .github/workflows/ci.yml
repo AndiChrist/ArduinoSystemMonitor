@@ -1,7 +1,10 @@
 name: Arduino System Monitor CI
 
+# Push runs only on master; feature branches are covered by their pull
+# request. Avoids two runs per push and saves CI minutes.
 on:
   push:
+    branches: [master]
   pull_request:
 
 jobs:
