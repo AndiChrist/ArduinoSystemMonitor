@@ -1,0 +1,40 @@
+# Integration test: the real firmware (same .hex as on the device) runs on
+# a simulated Arduino Nano with a simulated SSD1306 over I2C.
+#
+# Requirement: README "Features" - the OLED rotates through four pages
+# every four seconds.
+# Scope: @level:integration @domain:display-rotation
+# Hardware: simulated (Wokwi), not a physical Nano.
+#
+# Deterministic: every step waits on an observable serial line, never on
+# a fixed delay. Simulation time is virtual; the CI timeout is a safety
+# net only.
+name: 'Display rotates through all four pages'
+version: 1
+author: 'ArduinoSystemMonitor'
+
+steps:
+  - wait-serial: 'BOOT ArduinoSystemMonitor'
+
+  - wait-serial: 'PAGE 1/4 FIRMWARE'
+  - take-screenshot:
+      part-id: 'oled1'
+      save-to: 'test/wokwi/screenshots/actual/page1-firmware.png'
+
+  - wait-serial: 'PAGE 2/4 RESOURCES'
+  - take-screenshot:
+      part-id: 'oled1'
+      save-to: 'test/wokwi/screenshots/actual/page2-resources.png'
+
+  - wait-serial: 'PAGE 3/4 HARDWARE'
+  - take-screenshot:
+      part-id: 'oled1'
+      save-to: 'test/wokwi/screenshots/actual/page3-hardware.png'
+
+  - wait-serial: 'PAGE 4/4 DIAGNOSTICS'
+  - take-screenshot:
+      part-id: 'oled1'
+      save-to: 'test/wokwi/screenshots/actual/page4-diagnostics.png'
+
+  # After the last page the rotation wraps to the first one.
+  - wait-serial: 'PAGE 1/4 FIRMWARE'

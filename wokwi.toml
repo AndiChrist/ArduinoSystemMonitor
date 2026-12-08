@@ -1,0 +1,6 @@
+# Wokwi simulator project (used by CI and the Wokwi VS Code extension).
+# Build first: pio run -e nanoatmega328
+[wokwi]
+version = 1
+firmware = '.pio/build/nanoatmega328/firmware.hex'
+elf = '.pio/build/nanoatmega328/firmware.elf'

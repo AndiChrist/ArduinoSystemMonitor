@@ -49,8 +49,8 @@ pio device monitor
 
 ## Tests and CI
 
-The GitHub Actions workflow runs on every push and pull request and has two
-jobs; both must pass.
+The GitHub Actions workflow runs on pull requests and on pushes to `master`.
+All three jobs must pass.
 
 **Component tests (host).** The hardware-independent logic lives in
 `lib/MonitorCore` (page rotation, low-memory rule) and is tested with Unity
@@ -74,6 +74,28 @@ pio run
 python3 scripts/check_ram_budget.py \
   ~/.platformio/packages/toolchain-atmelavr/bin/avr-size \
   .pio/build/nanoatmega328/firmware.elf
+```
+
+**Simulation (Wokwi).** The firmware built by the previous job runs on a
+simulated Nano with a simulated SSD1306 ([Wokwi CI](https://docs.wokwi.com/wokwi-ci/getting-started)).
+The scenario `test/wokwi/page_rotation.test.yaml` waits for every page and the
+wrap back to the first one, and saves a screenshot of each page. Screenshots
+and the serial log are uploaded as the `wokwi-evidence` artifact. Needs the
+repository secret `WOKWI_CLI_TOKEN`; without it the job fails on purpose.
+Simulation time counts against the Wokwi CI quota (~20 s per run).
+
+## Serial log
+
+At 9600 baud the firmware reports its state. The simulator test depends on
+this format:
+
+```
+BOOT ArduinoSystemMonitor 1.0.0
+PAGE 1/4 FIRMWARE
+PAGE 2/4 RESOURCES
+PAGE 3/4 HARDWARE
+PAGE 4/4 DIAGNOSTICS
+ERROR OLED init failed      (only if the display does not respond)
 ```
 
 ## Configuration

@@ -24,4 +24,5 @@ private:
     PageScheduler scheduler;
 
     void renderCurrentPage();
+    void logPage(const __FlashStringHelper* name);
 };
