@@ -9,6 +9,8 @@
 # Deterministic: every step waits on an observable serial line, never on
 # a fixed delay. Simulation time is virtual; the CI timeout is a safety
 # net only.
+#
+# Screenshot paths are relative to this file; CI creates the folder.
 name: 'Display rotates through all four pages'
 version: 1
 author: 'ArduinoSystemMonitor'
@@ -19,22 +21,22 @@ steps:
   - wait-serial: 'PAGE 1/4 FIRMWARE'
   - take-screenshot:
       part-id: 'oled1'
-      save-to: 'test/wokwi/screenshots/actual/page1-firmware.png'
+      save-to: 'screenshots/actual/page1-firmware.png'
 
   - wait-serial: 'PAGE 2/4 RESOURCES'
   - take-screenshot:
       part-id: 'oled1'
-      save-to: 'test/wokwi/screenshots/actual/page2-resources.png'
+      save-to: 'screenshots/actual/page2-resources.png'
 
   - wait-serial: 'PAGE 3/4 HARDWARE'
   - take-screenshot:
       part-id: 'oled1'
-      save-to: 'test/wokwi/screenshots/actual/page3-hardware.png'
+      save-to: 'screenshots/actual/page3-hardware.png'
 
   - wait-serial: 'PAGE 4/4 DIAGNOSTICS'
   - take-screenshot:
       part-id: 'oled1'
-      save-to: 'test/wokwi/screenshots/actual/page4-diagnostics.png'
+      save-to: 'screenshots/actual/page4-diagnostics.png'
 
   # After the last page the rotation wraps to the first one.
   - wait-serial: 'PAGE 1/4 FIRMWARE'

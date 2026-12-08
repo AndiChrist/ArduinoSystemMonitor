@@ -102,6 +102,10 @@ jobs:
           name: firmware-nanoatmega328
           path: .pio/build/nanoatmega328
 
+      # Wokwi does not create folders for take-screenshot.
+      - name: Prepare screenshot folder
+        run: mkdir -p test/wokwi/screenshots/actual
+
       - name: Run simulation scenario
         uses: wokwi/wokwi-ci-action@v1
         with:
