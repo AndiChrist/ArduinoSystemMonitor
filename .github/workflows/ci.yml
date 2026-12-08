@@ -89,6 +89,11 @@ jobs:
             echo "::error::Secret WOKWI_CLI_TOKEN is missing or not available (expired license? PR from a fork?)"
             exit 1
           fi
+          # Documented format: "wok_" prefix, 44 characters. Never print
+          # the value; only hint at copy/paste mistakes.
+          if [[ "$WOKWI_CLI_TOKEN" != wok_* || ${#WOKWI_CLI_TOKEN} -ne 44 ]]; then
+            echo "::warning::WOKWI_CLI_TOKEN does not look like a Wokwi CI token (expected prefix wok_ and 44 characters, got ${#WOKWI_CLI_TOKEN}). Check for whitespace or a wrong value."
+          fi
 
       # Test exactly the binary the firmware job built.
       - name: Download firmware
