@@ -98,6 +98,18 @@ PAGE 4/4 DIAGNOSTICS
 ERROR OLED init failed      (only if the display does not respond)
 ```
 
+## Board check
+
+`scripts/clock_check.py` measures how accurate a board's clock is. It
+timestamps the firmware's `PAGE` lines for about a minute and compares them
+with the host clock. A crystal is within ~0.005 %, a ceramic resonator
+within ~0.5 %. The deviation also tells two otherwise identical clone boards
+apart. Opening the port resets the board; nothing is written to it.
+
+```bash
+~/.platformio/penv/bin/python scripts/clock_check.py /dev/ttyUSB0
+```
+
 ## Configuration
 
 Set the firmware version in `platformio.ini`:
