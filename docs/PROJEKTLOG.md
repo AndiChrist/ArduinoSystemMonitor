@@ -6,10 +6,10 @@ Tagebuch und ToDo-Liste. Neueste Einträge oben.
 
 ### Offen
 
-- [ ] **PR #3 mergen:** Actions auf Node.js 24 (checkout v7, setup-python v7, cache v6, upload-artifact v7, download-artifact v8). CI ist grün.
 - [ ] **Wokwi-Simulation als Pflicht-Prüfung** für `master` eintragen (Branch-Regel). Abwägen: Läuft die Wokwi-Lizenz ab, ist jeder Merge blockiert, bis ein neues Token gesetzt oder der Check wieder entfernt ist.
 - [ ] **Wokwi-Lizenz:** klären, ob und wie sich die kostenlose Open-Source-Lizenz nach 30 Tagen verlängern lässt (Wokwi Discord/Support). Ablauf etwa Anfang Januar 2027, genaues Datum im Wokwi-Dashboard nachsehen.
 - [ ] **Potentiometer an A0** ins `diagram.json` setzen, mit festem Wert. Danach die HARDWARE-Seite per Referenzbild prüfen (`take-screenshot` mit `compare-with`). Ohne Poti ist A0 offen und schwankt (gemessen: 33, dann 435).
+- [ ] **Chip zur Laufzeit erkennen:** Die HARDWARE-Seite zeigt fest „Target: ATmega328P“, und SRAM, EEPROM und Flash stammen aus Konstanten zur Kompilierzeit. Ein abweichender Chip würde falsch angezeigt. Besser: die Signatur zur Laufzeit lesen (`boot_signature_byte_get()` aus `avr/boot.h`) und Name und Größen danach anzeigen. Bei unbekannter Signatur eine Warnung.
 - [ ] **SRAM-Reserve beobachten:** nur 101 B Puffer bis zum Budget (statisch 595 von 696 B). Bei neuen Features zuerst prüfen; Optionen: weniger globale Objekte, kleinerer Serial-Puffer.
 - [ ] Optional: **`gh` automatisch mit Konto `AndiChrist`** in diesem Ordner, per direnv und `.envrc` mit `GH_TOKEN` (`.envrc` in `.gitignore`).
 - [ ] Optional: **Serial-Log aus Wokwi** (`wokwi-serial.log`) enthält nach der ersten Zeile keine Zeilenumbrüche. Rein kosmetisch, der Test selbst ist korrekt. Ursache klären.
@@ -17,10 +17,40 @@ Tagebuch und ToDo-Liste. Neueste Einträge oben.
 
 ### Erledigt
 
+- [x] 2026-12-09: Beide Nanos identifiziert und vermessen (siehe Eintrag unten)
+- [x] 2026-12-08: Actions auf Node.js 24 angehoben (PR #3)
+- [x] 2026-12-08: Projekt-Log angelegt (PR #4)
 - [x] 2026-12-08: MIT-Lizenz, Komponententests, SRAM-Budget-Gate (PR #1)
 - [x] 2026-12-08: Branch-Regel für `master`: Pflicht-Prüfungen, gilt auch für Admins, kein Force-Push
 - [x] 2026-12-08: Wokwi-Simulation in der CI (PR #2)
 - [x] 2026-12-08: CI auf PRs und Pushes auf `master` beschränkt (spart CI-Minuten)
+
+---
+
+## 2026-12-09: Hardware-Bestand, zwei Nanos verglichen
+
+**Frage:** Verhalten sich der blaue und der rote Nano gleich? Der rote hat mehr LEDs, Versionsangaben gibt es auf keiner Platine.
+
+**Hintergrund:** Der Nano ist ein offenes Hardware-Design, keine Norm. Nachbauten halten meist nur Maße und Pinbelegung ein. USB-Seriell-Chip, Bootloader, Mikrocontroller (auch ATmega168, 328PB oder LGT8F328P), Taktquelle, Spannungsregler und LEDs können abweichen.
+
+### Messung (nur gelesen, nichts geschrieben)
+
+| Merkmal | Blauer Nano | Roter Nano | Wie gemessen |
+|---|---|---|---|
+| USB-Seriell-Chip | CH340 (`1a86:7523`) | CH340 (`1a86:7523`) | USB-ID (`udevadm`, `lsusb`) |
+| Mikrocontroller | ATmega328P (`0x1E950F`) | ATmega328P (`0x1E950F`) | Signatur über den Bootloader (`avrdude -n`) |
+| Bootloader | alt (57600 Baud) | alt (57600 Baud) | antwortet mit 57600, nicht mit 115200 Baud |
+| Seitenwechsel | 4004,3 ms (+0,107 %) | 4002,5 ms (+0,063 %) | Zeitpunkte der `PAGE`-Zeilen über ~65 s gegen die PC-Uhr |
+| Taktquelle | Resonator | Resonator | Abweichung > 0,05 % (ein Quarz läge bei ~0,005 %) |
+| LEDs | weniger | mehr | optisch |
+
+### Ergebnis
+
+- Für dieses Projekt sind beide Boards **gleichwertig**: gleicher Chip, gleicher Bootloader, `board = nanoatmega328` für beide.
+- **Unterschiede:** LEDs (rein optisch) und die individuelle Taktabweichung. Die Uptime-Anzeige geht beim blauen Board ~1,5 min pro Tag nach, beim roten ~1 min.
+- **Fingerabdruck:** Ein CH340 hat keine Seriennummer, die Boards sind über USB nicht unterscheidbar. Die Taktabweichung trennt sie aber sicher (Unterschied 0,044 %, Messfehler ~±0,003 %).
+- Beide Boards laufen mit der Firmware samt seriellen `PAGE`-Zeilen (Stand nach PR #2).
+- **Lehre:** Die Firmware zeigt an, wofür sie kompiliert wurde, nicht, welcher Chip verbaut ist. Daraus folgt das ToDo „Chip zur Laufzeit erkennen“.
 
 ---
 
