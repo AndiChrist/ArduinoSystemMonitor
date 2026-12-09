@@ -40,7 +40,7 @@ Tagebuch und ToDo-Liste. Neueste Einträge oben.
 | USB-Seriell-Chip | CH340 (`1a86:7523`) | CH340 (`1a86:7523`) | USB-ID (`udevadm`, `lsusb`) |
 | Mikrocontroller | ATmega328P (`0x1E950F`) | ATmega328P (`0x1E950F`) | Signatur über den Bootloader (`avrdude -n`) |
 | Bootloader | alt (57600 Baud) | alt (57600 Baud) | antwortet mit 57600, nicht mit 115200 Baud |
-| Seitenwechsel | 4004,3 ms (+0,107 %) | 4002,5 ms (+0,063 %) | Zeitpunkte der `PAGE`-Zeilen über ~65 s gegen die PC-Uhr |
+| Seitenwechsel | 4004,3 ms (+0,107 %) | 4002,5 ms (+0,063 %); Wiederholung +0,064 % ±0,004 % | `scripts/clock_check.py`: Zeitpunkte der `PAGE`-Zeilen über ~65 s gegen die PC-Uhr |
 | Taktquelle | Resonator | Resonator | Abweichung > 0,05 % (ein Quarz läge bei ~0,005 %) |
 | LEDs | weniger | mehr | optisch |
 
@@ -48,7 +48,7 @@ Tagebuch und ToDo-Liste. Neueste Einträge oben.
 
 - Für dieses Projekt sind beide Boards **gleichwertig**: gleicher Chip, gleicher Bootloader, `board = nanoatmega328` für beide.
 - **Unterschiede:** LEDs (rein optisch) und die individuelle Taktabweichung. Die Uptime-Anzeige geht beim blauen Board ~1,5 min pro Tag nach, beim roten ~1 min.
-- **Fingerabdruck:** Ein CH340 hat keine Seriennummer, die Boards sind über USB nicht unterscheidbar. Die Taktabweichung trennt sie aber sicher (Unterschied 0,044 %, Messfehler ~±0,003 %).
+- **Fingerabdruck:** Ein CH340 hat keine Seriennummer, die Boards sind über USB nicht unterscheidbar. Die Taktabweichung trennt sie aber sicher (Unterschied 0,044 %, Messfehler ±0,004 %). Neue Boards lassen sich mit `scripts/clock_check.py` selbst vermessen.
 - Beide Boards laufen mit der Firmware samt seriellen `PAGE`-Zeilen (Stand nach PR #2).
 - **Lehre:** Die Firmware zeigt an, wofür sie kompiliert wurde, nicht, welcher Chip verbaut ist. Daraus folgt das ToDo „Chip zur Laufzeit erkennen“.
 
