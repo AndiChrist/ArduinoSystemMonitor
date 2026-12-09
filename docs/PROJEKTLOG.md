@@ -6,6 +6,7 @@ Tagebuch und ToDo-Liste. Neueste Einträge oben.
 
 ### Offen
 
+- [ ] **Nächste Sitzung: externe LED an D12 am blauen Board.** Auf dem blauen Board läuft gerade das Franzis-Demo `02blink` (D12/D13 im Wechsel, 200 ms); unsere Firmware ist dort überschrieben. Verdrahtung: D12 → Vorwiderstand (330 Ω, 220 Ω bis 1 kΩ geht) → LED-Anode (langes Bein); LED-Kathode (kurzes Bein, abgeflachte Seite) → GND. Erwartung: Externe LED und L-LED blinken im Wechsel. Danach unsere Firmware wieder aufspielen (`pio run -t upload`).
 - [ ] **Wokwi-Simulation als Pflicht-Prüfung** für `master` eintragen (Branch-Regel). Abwägen: Läuft die Wokwi-Lizenz ab, ist jeder Merge blockiert, bis ein neues Token gesetzt oder der Check wieder entfernt ist.
 - [ ] **Wokwi-Lizenz:** klären, ob und wie sich die kostenlose Open-Source-Lizenz nach 30 Tagen verlängern lässt (Wokwi Discord/Support). Ablauf etwa Anfang Januar 2027, genaues Datum im Wokwi-Dashboard nachsehen.
 - [ ] **Potentiometer an A0** ins `diagram.json` setzen, mit festem Wert. Danach die HARDWARE-Seite per Referenzbild prüfen (`take-screenshot` mit `compare-with`). Ohne Poti ist A0 offen und schwankt (gemessen: 33, dann 435).
@@ -45,7 +46,7 @@ Tagebuch und ToDo-Liste. Neueste Einträge oben.
 | Bootloader | alt (57600 Baud) | alt (57600 Baud) | antwortet mit 57600, nicht mit 115200 Baud |
 | Seitenwechsel | 4004,3 ms (+0,107 %) | 4002,5 ms (+0,063 %); Wiederholung +0,064 % ±0,004 % | `scripts/clock_check.py`: Zeitpunkte der `PAGE`-Zeilen über ~65 s gegen die PC-Uhr |
 | Taktquelle | Resonator | Resonator | Abweichung > 0,05 % (ein Quarz läge bei ~0,005 %) |
-| LEDs | weniger, Beschriftung noch prüfen | zusätzlich **D12** und **D13** | optisch |
+| LEDs | PWR, TX, RX, **L** (= D13); **keine** an D12 | zusätzlich beschriftet **D12** und **D13** | optisch; Blink-Demo (D12/D13 im Wechsel) |
 
 ### Ergebnis
 
@@ -53,6 +54,7 @@ Tagebuch und ToDo-Liste. Neueste Einträge oben.
 - **Unterschiede:** LEDs und die individuelle Taktabweichung. Die LEDs an D12/D13 des roten Boards sind **nicht** rein optisch: Sie belasten die Pins (siehe unten). Die Uptime-Anzeige geht beim blauen Board ~1,5 min pro Tag nach, beim roten ~1 min.
 - **Fingerabdruck:** Ein CH340 hat keine Seriennummer, die Boards sind über USB nicht unterscheidbar. Die Taktabweichung trennt sie aber sicher (Unterschied 0,044 %, Messfehler ±0,004 %). Neue Boards lassen sich mit `scripts/clock_check.py` selbst vermessen.
 - Beide Boards laufen mit der Firmware samt seriellen `PAGE`-Zeilen (Stand nach PR #2).
+- **LED-Test** mit dem Franzis-Demo `02blink` am blauen Board: Die L-LED blinkt, an D12 gibt es keine LED. Das blaue Board hat also die übliche D13-LED (beschriftet „L“), das rote zusätzlich eine an D12. Das rote Board stammt vermutlich aus dem Franzis Maker Kit, dessen Übungen D12 nutzen.
 - **LEDs an D12/D13 (rotes Board):** Eine LED mit Vorwiderstand gegen GND zieht den Pin nach unten. Als **Ausgang** ist das harmlos; die LED zeigt dann den Pin-Zustand. Als **Eingang** mit internem Pull-up (z. B. ein Taster) kann der Pin ständig LOW lesen. Zudem sind D12 (MISO) und D13 (SCK) die SPI-Pins: Hängt später ein SPI-Gerät daran (SD-Karte, SPI-Display), kann die LED das Signal stören. Für dieses Projekt egal, das Display hängt an I2C (A4/A5).
 - **Firmware auf dem roten Board** (Flash-Dump, nur gelesen): `1.0.0`, gebaut `Dec 8 2026 20:41:08`, 16 458 Bytes, das ist der zweite Upload vom 2026-12-08. Bootloader belegt `0x7800` bis `0x7F9D` (2 KB, alter Bootloader, ohne Versionsfeld).
 - **Lehre:** Die Firmware zeigt an, wofür sie kompiliert wurde, nicht, welcher Chip verbaut ist. Daraus folgt das ToDo „Chip zur Laufzeit erkennen“.
