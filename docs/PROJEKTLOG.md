@@ -10,6 +10,9 @@ Tagebuch und ToDo-Liste. Neueste Einträge oben.
 - [ ] **Wokwi-Lizenz:** klären, ob und wie sich die kostenlose Open-Source-Lizenz nach 30 Tagen verlängern lässt (Wokwi Discord/Support). Ablauf etwa Anfang Januar 2027, genaues Datum im Wokwi-Dashboard nachsehen.
 - [ ] **Potentiometer an A0** ins `diagram.json` setzen, mit festem Wert. Danach die HARDWARE-Seite per Referenzbild prüfen (`take-screenshot` mit `compare-with`). Ohne Poti ist A0 offen und schwankt (gemessen: 33, dann 435).
 - [ ] **Chip zur Laufzeit erkennen:** Die HARDWARE-Seite zeigt fest „Target: ATmega328P“, und SRAM, EEPROM und Flash stammen aus Konstanten zur Kompilierzeit. Ein abweichender Chip würde falsch angezeigt. Besser: die Signatur zur Laufzeit lesen (`boot_signature_byte_get()` aus `avr/boot.h`) und Name und Größen danach anzeigen. Bei unbekannter Signatur eine Warnung.
+- [ ] **Eindeutige Firmware-Kennung:** `FW_VERSION` bleibt für bewusste Releases, z. B. `1.1.0`. Der Build hängt automatisch den Git-Commit an, bei ungespeicherten Änderungen zusätzlich `-dirty`, z. B. `1.0.0+405eaf1`. Ausgabe beim Start über die serielle Schnittstelle und auf Display-Seite 1. Anlass: Am 2026-12-08 meldeten drei verschiedene Builds alle `1.0.0`. Umsetzung über ein PlatformIO-Skript (`extra_scripts`), das beim Bauen läuft.
+- [ ] Optional: **Board-Name im EEPROM**, z. B. `red` oder `blue`, einmalig geschrieben. Bleibt bei Firmware-Updates erhalten und erscheint in der Startzeile: `BOOT ArduinoSystemMonitor 1.0.0+405eaf1 board=red`. Anlass: Der CH340 hat keine Seriennummer.
+- [ ] Optional: **Board-Stand gegen den CI-Build prüfen:** Flash-Dump vom Board (`avrdude -U flash:r`) mit der `firmware.hex` aus dem CI-Artefakt vergleichen.
 - [ ] **SRAM-Reserve beobachten:** nur 101 B Puffer bis zum Budget (statisch 595 von 696 B). Bei neuen Features zuerst prüfen; Optionen: weniger globale Objekte, kleinerer Serial-Puffer.
 - [ ] Optional: **`gh` automatisch mit Konto `AndiChrist`** in diesem Ordner, per direnv und `.envrc` mit `GH_TOKEN` (`.envrc` in `.gitignore`).
 - [ ] Optional: **Serial-Log aus Wokwi** (`wokwi-serial.log`) enthält nach der ersten Zeile keine Zeilenumbrüche. Rein kosmetisch, der Test selbst ist korrekt. Ursache klären.
@@ -42,14 +45,16 @@ Tagebuch und ToDo-Liste. Neueste Einträge oben.
 | Bootloader | alt (57600 Baud) | alt (57600 Baud) | antwortet mit 57600, nicht mit 115200 Baud |
 | Seitenwechsel | 4004,3 ms (+0,107 %) | 4002,5 ms (+0,063 %); Wiederholung +0,064 % ±0,004 % | `scripts/clock_check.py`: Zeitpunkte der `PAGE`-Zeilen über ~65 s gegen die PC-Uhr |
 | Taktquelle | Resonator | Resonator | Abweichung > 0,05 % (ein Quarz läge bei ~0,005 %) |
-| LEDs | weniger | mehr | optisch |
+| LEDs | weniger, Beschriftung noch prüfen | zusätzlich **D12** und **D13** | optisch |
 
 ### Ergebnis
 
 - Für dieses Projekt sind beide Boards **gleichwertig**: gleicher Chip, gleicher Bootloader, `board = nanoatmega328` für beide.
-- **Unterschiede:** LEDs (rein optisch) und die individuelle Taktabweichung. Die Uptime-Anzeige geht beim blauen Board ~1,5 min pro Tag nach, beim roten ~1 min.
+- **Unterschiede:** LEDs und die individuelle Taktabweichung. Die LEDs an D12/D13 des roten Boards sind **nicht** rein optisch: Sie belasten die Pins (siehe unten). Die Uptime-Anzeige geht beim blauen Board ~1,5 min pro Tag nach, beim roten ~1 min.
 - **Fingerabdruck:** Ein CH340 hat keine Seriennummer, die Boards sind über USB nicht unterscheidbar. Die Taktabweichung trennt sie aber sicher (Unterschied 0,044 %, Messfehler ±0,004 %). Neue Boards lassen sich mit `scripts/clock_check.py` selbst vermessen.
 - Beide Boards laufen mit der Firmware samt seriellen `PAGE`-Zeilen (Stand nach PR #2).
+- **LEDs an D12/D13 (rotes Board):** Eine LED mit Vorwiderstand gegen GND zieht den Pin nach unten. Als **Ausgang** ist das harmlos; die LED zeigt dann den Pin-Zustand. Als **Eingang** mit internem Pull-up (z. B. ein Taster) kann der Pin ständig LOW lesen. Zudem sind D12 (MISO) und D13 (SCK) die SPI-Pins: Hängt später ein SPI-Gerät daran (SD-Karte, SPI-Display), kann die LED das Signal stören. Für dieses Projekt egal, das Display hängt an I2C (A4/A5).
+- **Firmware auf dem roten Board** (Flash-Dump, nur gelesen): `1.0.0`, gebaut `Dec 8 2026 20:41:08`, 16 458 Bytes, das ist der zweite Upload vom 2026-12-08. Bootloader belegt `0x7800` bis `0x7F9D` (2 KB, alter Bootloader, ohne Versionsfeld).
 - **Lehre:** Die Firmware zeigt an, wofür sie kompiliert wurde, nicht, welcher Chip verbaut ist. Daraus folgt das ToDo „Chip zur Laufzeit erkennen“.
 
 ---
